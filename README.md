@@ -4,7 +4,7 @@
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18.0.0-green.svg)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/react-%3E%3D18.0.0-blue.svg)](https://reactjs.org/)
 
-**BackupVault** is a comprehensive SaaS Backup & Storage Management Platform for automated database and file backups with cloud storage integration. It supports MySQL, PostgreSQL, local file archiving, and storage on Google Drive or SFTP servers.
+**BackupVault** is a comprehensive SaaS Backup & Storage Management Platform for automated database and file backups with cloud storage integration. It supports MySQL databases, local file archiving, and storage on Google Drive or SFTP servers.
 
 ## 📊 Visual Architecture
 
@@ -13,7 +13,7 @@ graph TD
     User[User Browser] -->|HTTP| Frontend[Vite React Frontend]
     Frontend -->|API Calls| API[Fastify API Server]
     API -->|Jobs| Redis[Redis Queue]
-    API -->|Data| DB[(PostgreSQL DB)]
+    API -->|Data| DB[(MySQL DB)]
     
     Worker[Background Worker] -->|Poll| Redis
     Worker -->|Backup Ops| DB
@@ -26,7 +26,7 @@ graph TD
     style API fill:#333,stroke:#333,stroke-width:2px,color:#fff
     style Worker fill:#999,stroke:#333,stroke-width:2px
     style Scheduler fill:#999,stroke:#333,stroke-width:2px
-    style DB fill:#336791,stroke:#333,stroke-width:2px,color:#fff
+    style DB fill:#00758F,stroke:#333,stroke-width:2px,color:#fff
     style Redis fill:#a41e11,stroke:#333,stroke-width:2px,color:#fff
     style GDrive fill:#4285f4,stroke:#333,stroke-width:2px,color:#fff
     style SFTP fill:#666,stroke:#333,stroke-width:2px,color:#fff
@@ -37,8 +37,8 @@ graph TD
 ### Core Capabilities
 - **Database Backups**: 
   - MySQL (using `mysqldump`)
-  - PostgreSQL (using `pg_dump`)
   - Selective table backups
+  - Full database backups with compression
 - **File Backups**: 
   - Directory archiving with ZIP compression
   - File type filtering
@@ -63,28 +63,51 @@ graph TD
 - Multi-tenant organization isolation
 - Rate limiting on API
 
+### User Features
+- **Dashboard**: Overview of backup jobs, recent activity, storage usage statistics
+- **Backup Jobs**: Create, edit, delete, and manually trigger database/file backup jobs
+- **Job History**: View detailed logs of all backup runs with status, duration, and error messages
+- **Storage Management**: Add and manage storage credentials (SFTP servers, Google Drive)
+- **API Keys**: Generate and manage API keys for programmatic access
+- **Notifications**: Configure Telegram and email notifications for backup events
+
+### Admin Features
+- **Organization Settings**: Manage organization name, email, and configuration
+- **User Management**: View and manage team members (if multi-user enabled)
+- **Usage Statistics**: Monitor backup storage usage and job performance
+- **API Access**: Full API access for integration with external systems
+
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 - **Node.js**: 18+
-- **PostgreSQL**: 15+ (for metadata storage)
+- **MySQL**: 8.0+ (for metadata storage)
 - **Redis**: 6+ (for queue management)
-- **System Tools**: `mysqldump` (for MySQL backups), `pg_dump` (for PostgreSQL backups)
+- **System Tools**: `mysqldump` (for MySQL backups)
 
-### 1. Database Setup (PostgreSQL for Metadata)
+### 1. Database Setup (MySQL)
 ```bash
-# Install PostgreSQL (Ubuntu/Debian)
-sudo apt update && sudo apt install postgresql
+# Install MySQL (Ubuntu/Debian)
+sudo apt update && sudo apt install mysql-server
 
 # Start and enable service
-sudo systemctl start postgresql
-sudo systemctl enable postgresql
+sudo systemctl start mysql
+sudo systemctl enable mysql
+
+# Secure MySQL installation (set root password)
+sudo mysql_secure_installation
+
+# Login to MySQL
+sudo mysql -u root -p
 
 # Create database and user
-sudo -u postgres createdb backupvault
-sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+CREATE DATABASE backupvault;
+CREATE USER 'backupvault'@'localhost' IDENTIFIED BY 'your_password';
+GRANT ALL PRIVILEGES ON backupvault.* TO 'backupvault'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
 ```
 
 ### 2. Backend Installation
@@ -143,7 +166,7 @@ backupSync/
 │   ├── core/
 │   │   ├── services/
 │   │   │   ├── BackupEngine.js     # Orchestrates backup flow
-│   │   │   ├── DatabaseService.js  # MySQL/PostgreSQL dump logic
+│   │   │   ├── DatabaseService.js  # MySQL dump logic
 │   │   │   ├── FileBackupService.js # File archiving logic
 │   │   │   ├── NotificationService.js # Telegram/Email alerts
 │   │   │   └── RetentionService.js # Auto-cleanup logic
@@ -183,7 +206,7 @@ cp .env.example .env
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `DATABASE_URL` | PostgreSQL connection string | Yes |
+| `DATABASE_URL` | MySQL connection string | Yes |
 | `REDIS_URL` | Redis connection string | Yes |
 | `API_HOST` | Server host (default: 0.0.0.0) | No |
 | `API_PORT` | Server port (default: 3000) | No |
@@ -399,11 +422,11 @@ Run with: `docker-compose up -d`
 
 ### Database Connection Error
 ```bash
-# Check PostgreSQL status
-sudo systemctl status postgresql
+# Check MySQL status
+sudo systemctl status mysql
 
 # Test connection
-psql -U postgres -d backupvault
+mysql -u backupvault -p backupvault
 ```
 
 ### Port Already in Use

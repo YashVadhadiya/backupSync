@@ -1,5 +1,5 @@
 import prisma from '../../config/prisma.js';
-import { DatabaseService, PostgreSQLService } from './DatabaseService.js';
+import { DatabaseService } from './DatabaseService.js';
 import FileBackupService from './FileBackupService.js';
 import SftpAdapter from '../../storage/SftpAdapter.js';
 import GoogleDriveAdapter from '../../storage/GoogleDriveAdapter.js';
@@ -10,7 +10,6 @@ import { decrypt } from '../utils/encryption.js';
 class BackupEngine {
   constructor() {
     this.dbService = new DatabaseService();
-    this.pgService = new PostgreSQLService();
     this.fileService = new FileBackupService();
     this.notificationService = new NotificationService();
     this.retentionService = new RetentionService();
@@ -120,8 +119,6 @@ class BackupEngine {
   async executeDatabaseBackup(sourceType, config, jobName) {
     if (sourceType === 'mysql') {
       return await this.dbService.createDump(config);
-    } else if (sourceType === 'postgresql') {
-      return await this.pgService.createDump(config);
     }
     
     throw new Error(`Unsupported source type: ${sourceType}`);

@@ -168,4 +168,4 @@ export class PostgreSQLService {
   }
 }
 
-export default { DatabaseService, PostgreSQLService };
+export default DatabaseService;
