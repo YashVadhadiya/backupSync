@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  plan      String   @default("free")
+  status    String   @default("trial")
+  settings  String   @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users              User[]
+  apiKeys            ApiKey[]
+  backupJobs         BackupJob[]
+  storageCredentials StorageCredential[]
+}
+
+model User {
+  id             String    @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String    @unique
+  passwordHash   String
+  role           String    @default("member")
+  firstName      String?
+  lastName       String?
+  createdAt      DateTime  @default(now())
+  lastLogin      DateTime?
+
+  @@index([organizationId])
+}
+
+model ApiKey {
+  id             String    @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  keyHash        String    @unique
+  name           String?
+  permissions    String    @default("[]")
+  lastUsed       DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId])
+  @@index([keyHash])
+}
+
+model BackupJob {
+  id               String    @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name             String
+  description      String?
+  jobType          String
+  sourceType       String
+  sourceConfig     String
+  storageType      String
+  storageConfig    String
+  scheduleCron     String?
+  retentionConfig  String    @default("{}")
+  notifications    String    @default("{}")
+  isActive        Boolean   @default(true)
+  lastRun         DateTime?
+  nextRun         DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  runs            BackupRun[]
+  retentionRules  RetentionRule[]
+
+  @@index([organizationId])
+  @@index([nextRun])
+}
+
+model BackupRun {
+  id              String    @id @default(uuid())
+  backupJobId     String
+  backupJob       BackupJob @relation(fields: [backupJobId], references: [id], onDelete: Cascade)
+  status          String    @default("pending")
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  fileName        String?
+  fileSize        Int?
+  storageLocation String?
+  errorMessage    String?
+  durationSeconds Int?
+  metadata        String    @default("{}")
+
+  @@index([backupJobId])
+  @@index([startedAt])
+}
+
+model StorageCredential {
+  id               String    @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type             String
+  name             String
+  credentialsEncrypted String
+  createdAt        DateTime  @default(now())
+  lastValidated    DateTime?
+
+  @@index([organizationId])
+}
+
+model RetentionRule {
+  id           String     @id @default(uuid())
+  backupJobId  String
+  backupJob    BackupJob  @relation(fields: [backupJobId], references: [id], onDelete: Cascade)
+  filePattern  String?
+  deleteAfter  String
+  priority     Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  @@index([backupJobId])
+}
